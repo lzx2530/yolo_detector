@@ -4,6 +4,7 @@ import cv2
 from cv_bridge import CvBridge
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 from yolo_interfaces.msg import YoloBox, YoloDetection, YoloDetections, YoloHypothesis
 
@@ -53,7 +54,13 @@ class YoloDetectorNode(Node):
                 Image, self.annotated_image_topic, 10
             )
 
-        self.image_sub = self.create_subscription(Image, self.image_topic, self.image_callback, 10)
+        # Keep only the freshest camera frames so slow YOLO inference does not build a stale backlog.
+        self.image_sub = self.create_subscription(
+            Image,
+            self.image_topic,
+            self.image_callback,
+            qos_profile_sensor_data,
+        )
 
         self.get_logger().info(
             f"YOLO detector ready. model={self.model_path}, input={self.image_topic}, "
